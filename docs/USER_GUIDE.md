@@ -68,37 +68,79 @@ Plugin-ValidateAllAssets/
 ---
 
 ## 3. Running Asset Validation
-- Trigger **Validate All Assets** from the Level Editor toolbar button.
-- Audits **`/Game`** and **project-owned `Plugins/`** (`EPluginLoadedFrom::Project` — Engine and Marketplace plugins are excluded so you never receive read-only noise).
-- Detects:
-  - Corrupt / unloadable assets
-  - Broken and missing references
-  - Circular dependency chains
-  - Leftover `UObjectRedirector` assets
-  - Naming convention mismatches (prefix / suffix rules)
-- Outputs a structured summary report and saves cache state for subsequent runs.
+
+The module registers three toolbar actions in `ValidateAllAssetsCommands`:
+
+| Action | Method | Behavior |
+| :--- | :--- | :--- |
+| **Validate All Assets** | `PluginButtonClicked()` | Incremental audit (`bValidateChangedAssetsOnly = true`). Skips unchanged clean assets using `Saved/ValidateAllAssets/ValidationCache.json`, and re-audits modified assets plus their reverse dependents. |
+| **Full Rescan** | `FullRescanButtonClicked()` | Ignores the incremental cache and audits every asset inside the configured scan roots. |
+| **Apply Fixup** | `ApplyFixupButtonClicked()` | Opt-in rename + redirector fixup pass using batched `IAssetTools` renaming for assets violating enabled `NamingRules`. |
+
+### Scope Rules (`CollectScanPackagePaths` / `IsProjectOwnedPackagePath`)
+- Always scans **`/Game`**.
+- When `bScanProjectPlugins = true`, also scans enabled **project-owned plugins** (`EPluginLoadedFrom::Project`) that can contain content.
+- **Never** scans `/Engine` or read-only Marketplace plugins.
+- Normalizes and deduplicates any `AdditionalScanPaths`, and skips anything matching `ExcludedPaths` (e.g., `/Game/Developers`, `/Game/ThirdParty`) or `ExcludedAssetNames` (exact names or `*` wildcards).
+
+### Checks Performed
+Each check is independently toggled in Project Settings with its own severity (`Info`, `Warning`, or `Error`):
+1. **Corrupt / Unloadable Assets** (`bCheckCorruptAssets`, default `Error`) — catches assets that fail to load or resolve to null.
+2. **Broken Dependencies** (`bCheckBrokenDependencies`, default `Error`) — flags package dependencies pointing to missing project-owned assets.
+3. **Circular Dependencies** (`bCheckCircularDependencies`, default `Warning`) — detects dependency cycles using cycle-guarded traversal.
+4. **Leftover Redirectors** (`bCheckRedirectors`, default `Warning`) — reports `UObjectRedirector` assets waiting to be cleaned up.
+5. **Naming Conventions** (`bCheckNamingConventions`) — validates asset names against enabled `FAssetNamingRule` entries.
+
+### Output Artifacts
+- **Summary notification / log** formatted by `FormatReportSummary(Report)`.
+- **JSON report** written via `WriteReportJson()` to the default report path (`GetDefaultReportFilePath()`).
+- **Incremental cache manifest** persisted via `SaveValidationCache()` to `GetDefaultCacheFilePath()` (`Saved/ValidateAllAssets/ValidationCache.json`).
 
 ---
 
 ## 4. Configuration & Multi-Convention Naming Rules
-Configure rules in **Project Settings → Plugins → Validate All Assets** (`UValidateAllAssetsSettings`):
-- Supports **multiple naming rules per asset type** (e.g., allowing both `T_` and `TEX_` prefixes for `UTexture2D`, or different conventions per content folder).
-- Toggle individual checks (corrupt assets, redirectors, dependencies, naming rules).
-- Configure optional scan paths (automatically normalized and deduplicated).
+
+Open **Project Settings → Plugins → Validate All Assets** (`UValidateAllAssetsSettings`, saved to `Config = Editor, DefaultConfig`).
+
+### `FAssetNamingRule` Fields
+
+| Field | Type | Default | Purpose |
+| :--- | :---: | :---: | :--- |
+| `bEnabled` | `bool` | `true` | Toggle a rule without deleting it. |
+| `RuleName` | `FString` | `""` | Human-readable label shown in Project Settings. |
+| `AssetType` | `EAssetType` | `Other` | Target category (`BP`, `Material`, `Animation`, `StaticMesh`, `SkeletalMesh`, `Texture`, `Sound`, `Particle`, `Niagara`, `Structure`, `Enum`, `Other`). Multiple rules may share the same `AssetType`. |
+| `ClassNameFilter` | `FString` | `""` | Optional exact class name (e.g., `MaterialInstanceConstant`, `WidgetBlueprint`). Evaluated **before** `EAssetType` fallback. |
+| `FolderPathFilter` | `FString` | `""` | Optional mounted path restriction (e.g., `/Game/Characters`). Empty applies everywhere. |
+| `AllowedPrefixes` | `TArray<FString>` | `[]` | Any one prefix satisfies the rule (e.g., `["T_", "TEX_"]`). Empty disables prefix checks. |
+| `AllowedSuffixes` | `TArray<FString>` | `[]` | Any one suffix satisfies the rule (e.g., `["_D", "_N", "_ORM"]`). Empty disables suffix checks. |
+| `DefaultPrefix` | `FString` | `""` | Prefix used when proposing a rename. Falls back to `AllowedPrefixes[0]` when empty. |
+| `DefaultSuffix` | `FString` | `""` | Optional suffix used when proposing a rename. Empty avoids forcing a suffix. |
+| `bCaseSensitive` | `bool` | `true` | Case-sensitive prefix/suffix matching. |
+| `OptionalRegexPattern` | `FString` | `""` | Optional `FRegexPattern` that the full asset name must match. Empty disables regex checks. |
+| `Severity` | `EValidationSeverity` | `Warning` | Diagnostic severity (`Info`, `Warning`, `Error`). |
+
+### Example: Multiple Rules for the Same Asset Type
+- Rule 1: `RuleName = "UI Textures"`, `AssetType = Texture`, `FolderPathFilter = "/Game/UI"`, `AllowedPrefixes = ["T_UI_"]`, `DefaultPrefix = "T_UI_"`.
+- Rule 2: `RuleName = "World Textures"`, `AssetType = Texture`, `FolderPathFilter = "/Game/Environment"`, `AllowedPrefixes = ["T_", "TEX_"]`, `DefaultPrefix = "T_"`.
 
 ---
 
 ## 5. Incremental Validation Cache
-- Enabled by default (`bValidateChangedAssetsOnly = true`).
-- Stores asset timestamps and file sizes in `Saved/ValidateAllAssets/ValidationCache.json`.
-- Unchanged clean assets are skipped on subsequent audits.
-- When an asset changes, its reverse dependents are automatically invalidated and re-audited.
+- Controlled by `bValidateChangedAssetsOnly` (**default: `true`**).
+- Stored at `Saved/ValidateAllAssets/ValidationCache.json` via `LoadValidationCache` / `SaveValidationCache`.
+- Tracks each asset's modification timestamp and file size:
+  1. Clean, unchanged assets are skipped on the next audit.
+  2. Modified or newly added assets are re-validated.
+  3. Any asset that depends on a modified asset (reverse dependents) is automatically invalidated and re-checked.
+- Use **Full Rescan** (`FullRescanButtonClicked()`) anytime you want to rebuild results from scratch (e.g., after editing `NamingRules` or in CI).
 
 ---
 
 ## 6. Rename & Redirector Fixup Chaining
-- Optional opt-in fixup pass uses batched `IAssetTools` renaming when naming rules are enabled.
-- Chains redirector fixups after renaming so hard/soft references stay consistent without leaving stray `UObjectRedirector` assets behind.
+1. Run validation first so mismatched asset names are identified against your enabled `NamingRules`.
+2. Click **Apply Fixup** (`ApplyFixupButtonClicked()`).
+3. Suggested target names are generated using `FAssetNamingRule::GetEffectiveDefaultPrefix()` (uses `DefaultPrefix`, or `AllowedPrefixes[0]` if empty) plus optional `DefaultSuffix`.
+4. Renames are batched through Unreal's `IAssetTools`, followed by redirector fixup chaining so hard and soft references stay valid without leaving stray `UObjectRedirector` assets behind.
 
 ---
 
@@ -113,50 +155,60 @@ Test suite location: `Source/ValidateAllAssets/Private/Tests/ValidateAllAssetsTe
 
 ---
 
-## Complete C++ API Reference (Extracted from Headers)
+## Complete C++ & Blueprint API Reference
 
-> Editor-only C++ plugin — accessed via C++ includes, Editor toolbar, or `UnrealEditor-Cmd.exe` commandlet (no Blueprint UFUNCTION nodes exposed).
+> Verified directly from `Source/**/Public/*.h`. Every signature, access flag, and description below matches the actual header declarations.
 
-### `ValidateAllAssets` (`Source\ValidateAllAssets\Public\ValidateAllAssets.h`)
+### `FValidateAllAssetsModule` (`Source/ValidateAllAssets/Public/ValidateAllAssets.h`)
 
-| Signature | Access |
-| :--- | :---: |
-| `virtual void StartupModule() override` | C++ |
-| `virtual void ShutdownModule() override` | C++ |
-| `void PluginButtonClicked()` | C++ |
-| `void FullRescanButtonClicked()` | C++ |
-| `void ApplyFixupButtonClicked()` | C++ |
-| `static FString NormalizePackagePath(const FString& Path)` | C++ |
-| `static TArray<FString> CollectScanPackagePaths(bool bIncludeProjectPlugins, const TArray<FString>& AdditionalPaths)` | C++ |
-| `static bool IsProjectOwnedPackagePath(const FString& PackagePath, const TArray<FString>& ValidRoots)` | C++ |
-| `static FString GetDefaultCacheFilePath()` | C++ |
-| `static FString GetDefaultReportFilePath()` | C++ |
-| `static bool LoadValidationCache(const FString& FilePath, TMap<FName, FValidateAllAssetsCacheEntry>& OutCache)` | C++ |
-| `static bool SaveValidationCache(const FString& FilePath, const TMap<FName, FValidateAllAssetsCacheEntry>& Cache)` | C++ |
-| `static bool WriteReportJson(const FString& FilePath, const FValidateAllAssetsReport& Report)` | C++ |
-| `static FString FormatReportSummary(const FValidateAllAssetsReport& Report)` | C++ |
-| `void RegisterMenus()` | C++ |
-| `void LogReportAndNotify(const FValidateAllAssetsReport& Report, const UValidateAllAssetsSettings* InSettings)` | C++ |
+| Function Signature | Access | Purpose |
+| :--- | :---: | :--- |
+| `virtual void StartupModule() override` | C++ (Editor) | IModuleInterface implementation |
+| `virtual void ShutdownModule() override` | C++ (Editor) | — |
+| `void PluginButtonClicked()` | C++ (Editor) | Editor toolbar/menu commands |
+| `void FullRescanButtonClicked()` | C++ (Editor) | — |
+| `void ApplyFixupButtonClicked()` | C++ (Editor) | — |
+| `static FString NormalizePackagePath(const FString& Path)` | C++ (Editor) | Normalizes a mounted package root path (leading slash, no trailing slash). |
+| `static TArray<FString> CollectScanPackagePaths(bool bIncludeProjectPlugins, const TArray<FString>& AdditionalPaths)` | C++ (Editor) | Collects /Game plus optional enabled project-owned content plugins and additional scan paths. |
+| `static bool IsProjectOwnedPackagePath(const FString& PackagePath, const TArray<FString>& ValidRoots)` | C++ (Editor) | Returns true when a package path belongs to one of the given mounted roots. |
+| `static bool IsAssetExcluded(const FString& PackagePath, const FString& AssetName, const TArray<FString>& ExcludedPaths, const TArray<FString>& ExcludedAssetNames)` | C++ (Editor) | Returns true when a package path or asset name matches any exclusion entry (supports simple wildcards). |
+| `static void EvaluateNamingRules(const FString& AssetName, const FString& AssetClass, const FString& PackagePath, EAssetType AssetType, const TArray<FAssetNamingRule>& Rules, bool& bOutMatches, FString& OutSuggestedName, FString& OutMatchedRuleName, EValidationSeverity& OutSeverity, bool& bOutMissingPrefix, bool& bOutMissingSuffix, bool& bOutFailedRegex)` | C++ (Editor) | Evaluates all enabled naming rules against an asset. Exact ClassNameFilter rules take priority over EAssetType rules. Multiple rules for the same type are OR-combined (asset passes if any matching rule passes). |
+| `static FString ComputeExpectedAssetName(const FString& AssetName, const FString& ExpectedPrefix, const FString& ExpectedSuffix, bool bCaseSensitive, bool& bOutMissingPrefix, bool& bOutMissingSuffix)` | C++ (Editor) | Computes expected asset name from a single prefix/suffix pair without double-applying. |
+| `static TArray<FValidateAllAssetsCycle> DetectCircularDependencies(const TMap<FName, TArray<FName>>& ForwardDependencyGraph, EValidationSeverity Severity, int32* OutVisitedCount = nullptr)` | C++ (Editor) | Cycle-guarded traversal detecting circular package dependency edges (A -> B -> A or A -> A). |
+| `static FString GetDefaultCacheFilePath()` | C++ (Editor) | Cache helpers (stored under Saved/ValidateAllAssets/ValidationCache.json by default). |
+| `static FString GetDefaultReportFilePath()` | C++ (Editor) | — |
+| `static bool LoadValidationCache(const FString& FilePath, TMap<FName, FValidateAllAssetsCacheEntry>& OutCache)` | C++ (Editor) | — |
+| `static bool SaveValidationCache(const FString& FilePath, const TMap<FName, FValidateAllAssetsCacheEntry>& Cache)` | C++ (Editor) | — |
+| `static bool ClearValidationCache(const FString& FilePath = FString())` | C++ (Editor) | — |
+| `static bool WriteReportJson(const FString& FilePath, const FValidateAllAssetsReport& Report)` | C++ (Editor) | — |
+| `static FString FormatReportSummary(const FValidateAllAssetsReport& Report)` | C++ (Editor) | Formats a concise human-readable summary of an audit report. |
 
-### `ValidateAllAssetsCommands` (`Source\ValidateAllAssets\Public\ValidateAllAssetsCommands.h`)
+### `FValidateAllAssetsCommands` (`Source/ValidateAllAssets/Public/ValidateAllAssetsCommands.h`)
 
-| Signature | Access |
-| :--- | :---: |
-| `virtual void RegisterCommands() override` | C++ |
+| Function Signature | Access | Purpose |
+| :--- | :---: | :--- |
+| `virtual void RegisterCommands() override` | C++ (Editor) | — |
 
-### `ValidateAllAssetsSettings` (`Source\ValidateAllAssets\Public\ValidateAllAssetsSettings.h`)
+### `FAssetNamingRule` (`Source/ValidateAllAssets/Public/ValidateAllAssetsSettings.h`)
 
-| Signature | Access |
-| :--- | :---: |
-| `virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override` | C++ |
-| `void SanitizeAndValidateRules(TArray<FString>* OutWarnings = nullptr)` | C++ |
-| `static TArray<FAssetNamingRule> BuildDefaultNamingRules()` | C++ |
+| Function Signature | Access | Purpose |
+| :--- | :---: | :--- |
+| `FString GetEffectiveDefaultPrefix() const` | C++ (Editor) | Returns the effective prefix to use when proposing a rename. |
 
-### `ValidateAllAssetsStyle` (`Source\ValidateAllAssets\Public\ValidateAllAssetsStyle.h`)
+### `UValidateAllAssetsSettings` (`Source/ValidateAllAssets/Public/ValidateAllAssetsSettings.h`)
 
-| Signature | Access |
-| :--- | :---: |
-| `static void Initialize()` | C++ |
-| `static void Shutdown()` | C++ |
-| `static void ReloadTextures()` | C++ |
-| `static const ISlateStyle& Get()` | C++ |
+| Function Signature | Access | Purpose |
+| :--- | :---: | :--- |
+| `virtual FName GetCategoryName() const override` | C++ (Editor) | — |
+| `virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override` | C++ (Editor) | — |
+| `void SanitizeAndValidateRules(TArray<FString>* OutWarnings = nullptr)` | C++ (Editor) | Trims whitespace from rules/paths and checks regex syntax. Exposed for headless testing. |
+| `static TArray<FAssetNamingRule> BuildDefaultNamingRules()` | C++ (Editor) | Seeds default Unreal naming convention rules. |
+
+### `FValidateAllAssetsStyle` (`Source/ValidateAllAssets/Public/ValidateAllAssetsStyle.h`)
+
+| Function Signature | Access | Purpose |
+| :--- | :---: | :--- |
+| `static void Initialize()` | C++ (Editor) | — |
+| `static void Shutdown()` | C++ (Editor) | — |
+| `static void ReloadTextures()` | C++ (Editor) | reloads textures used by slate renderer |
+| `static FName GetStyleSetName()` | C++ (Editor) | — |
