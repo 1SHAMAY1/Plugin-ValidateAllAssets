@@ -3,9 +3,6 @@
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
       <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#18181b" stroke-width="1"/>
     </pattern>
-    <clipPath id="iconClip">
-      <rect x="88" y="216" width="144" height="144" rx="24"/>
-    </clipPath>
   </defs>
   <rect width="1280" height="640" fill="#09090b"/>
   <rect width="1280" height="640" fill="url(#grid)"/>
@@ -14,8 +11,13 @@
   <text x="88" y="116" fill="#a1a1aa" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600" letter-spacing="3">UNREAL ESSENTIAL SUITE</text>
   <line x1="88" y1="138" x2="1192" y2="138" stroke="#27272a" stroke-width="1"/>
 
-  <rect x="84" y="212" width="152" height="152" rx="26" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>
-  <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAASFBMVEVHcExEREBEREBAPz4/OT1BSD1Rnz5Zs0VWsENds0NTpkBEfjdQmTxXrUJLkTpXqkFZt0ZeuUZTtkdMs0hnu0VUs0dctUZluEUBzOjFAAAAEHRSTlMACwQCBwVP68PacRU4pyePtr7IlQAABKJJREFUeNrtWwuTsjoMtab0/cAV4f//05t2dUUBeZX2m7kys9nZceW06aFpTsLphBeUNPirgnIm4JPz6XQmUMQA/lQRv5ChEMdQDJ/8LkI5/PM/gQ8l8SMJ4UvCLwn/xySEkiREXG0cFCIBUKqZ94wUwqeOWSmVLkJCOGlEbzprSpAQqDZedk0jWDwT5CZh5ZTomq7hStMCOyHByTdN0wXv598JQTPBm3BJRSD3TgjEKdl1Ab6zLv9OSKPvu/v0s4fjs/G/vsfLmtzhGB7wYf48bD1ZwzFF5/PuMX3JqrzhGEiY/R++dZA3HIP7o14X3Q95z4RayeaJL1nmMyFlouvhW0fzngmN/aM+ms5rmvNMCFrxrofPFc16JiTo/T6+NFkTE+p81/TwO+EgY2KCMa/36MXQqyFjYgLOdq/4nkDGxITE6QcC3A1XVc7EJKz+Kz6DjNkxxK2njy9ZzuyYxGd/JX5CEjrbvuK30uTMjpns3uYvTL7sGIL746yfZhl+GhKCtn3oX3yXT6IBIy7tpWn6Zil+EhIyiah49cw6/KBS4B+0qmiUj1eGPsUjatczC9f/QUKqHVPeWiGs9YoZPLotH4T27WD+0qzTCTFla/GbTRz+hXNhldELv67tZRd+JKGzg3twoYyGBaF/DJ+t1umCGwc3wjG4M/2Mj/Qfjp1t0AkfRHoz0pvzany1QSfEQIYjGDqhvXBryORKGDn8Rqtgo1jN+GXMCWEIMP5MsDF8X20Wq5ls68ulHhoeFmIUf/DPrSXbxWoIM6pHByHV8Fw5hl8LDTvEahxBPeGEiwiK5iy+dLBPrMYRTDmB+5ebj+JzAzsrJnT0vncjn06gZhSfwf6KySQTA8MeThjHr6fzvxXhGMLT+IEJVdx/xdinVqepmDBeTzuBB4VxHF+4VBUTxetpJ7TWaVuPbRaGJivbKVzPW11PGGHHPmhVwrId9e00/oTxSct22rYr8YWDpGU7LdbhSwOJy3ZOrsG/qR2ZxXhigtvBcvwfTw6oHavbz+0Hb77AYA5wQO248kvx8Qx4SO047DeLnODhmNoxOIkIeM0YoQ9rYGB8AT43u6uY09mpn8e/qf3yynR2rMXsIgh9aAODmVuETYewNRKNmlkEXx3cRUPsR3yhEyj7nyWSj4vAGU0hr36WaD4tgieJ8D8RSYvb7Rqet6GRLoXGO6sTMn4LgENzVUk05nmdELej6/U6NEKnKS/NkQBjwij+3iC4QidUY/hXf87WyuXECL50qWo882I1oAsGTlDJamwLxGotBvhblIjtYjW64A0fH8Gs/YTBBS9XiiCwqmKi3gaQJgisqJi8ucDq7E2tdxfE9ccomLDavKxiAo73HUCSVnsXVUzO9onPTYGmVmA9B1QlmlqfNNydCWws2/mnA8p0Vps7DbfJkQnKdo81sKRUZ7VPvgmurB2zexQo1t4fj2aJTqLbasc2OqBce388GKmS7f1IAu6S469oYMCAZM8l3zHBnYAd0Pe2nATUpjyJbWlg8IqeS5LwxMwBzZ8rSEg1SY+/qovmkObX74tO37ftvm/bfUn4JeG/QcLYz1fKxAFASfMf1Ovdj3oypz0AAAAASUVORK5CYII=" x="88" y="216" width="144" height="144" clip-path="url(#iconClip)"/>
+  <g transform="translate(84,212)">
+    <rect width="152" height="152" rx="22" fill="#000000" stroke="#3f3f46" stroke-width="2"/>
+    <g transform="translate(12,12) scale(1)">
+      <path d="M 22 22 L 106 22 L 106 68 L 64 106 L 22 68 Z" fill="#1f1f1f" stroke="#ffffff" stroke-width="6" stroke-linejoin="miter"/>
+      <path d="M 44 59 L 58 73 L 85 46" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
 
   <text x="276" y="274" fill="#fafafa" font-family="Segoe UI, Arial, sans-serif" font-size="56" font-weight="700">ValidateAllAssets</text>
   <text x="276" y="324" fill="#a1a1aa" font-family="Segoe UI, Arial, sans-serif" font-size="24">Incremental UE 5.8 asset auditor, multi-rule naming &amp; fixup</text>
