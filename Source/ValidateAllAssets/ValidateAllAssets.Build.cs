@@ -43,6 +43,7 @@ public class ValidateAllAssets : ModuleRules
 				"Slate",
 				"SlateCore",
 				"AssetTools",
+				"Json",
 				// ... add private dependencies that you statically link with here ...	
 			}
 			);

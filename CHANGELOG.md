@@ -2,19 +2,17 @@
 
 ## [1.0.0] - 2026-12-28
 
+### Added
+- Configurable multi-convention `TArray<FAssetNamingRule>` schema (`bEnabled`, `RuleName`, `AssetType`, `ClassNameFilter`, `FolderPathFilter`, `AllowedPrefixes`, `AllowedSuffixes`, `DefaultPrefix`, `DefaultSuffix`, `bCaseSensitive`, `OptionalRegexPattern`, `Severity`) pre-seeded with standard Unreal defaults.
+- Incremental changed-assets-only mode (`bValidateChangedAssetsOnly = true` by default) backed by `Saved/ValidateAllAssets/ValidationCache.json` with cycle-guarded reverse-dependent invalidation.
+- Project-owned `Plugins/` scanning (`EPluginLoadedFrom::Project && CanContainContent()`), `AdditionalScanPaths`, `ExcludedPaths`, and wildcard `ExcludedAssetNames`.
+- Integrity checks for corrupt/unloadable assets, broken project-owned dependencies, circular/self-referential dependencies, and `UObjectRedirector` assets.
+- 3 Editor commands: **Validate Assets**, **Full Rescan (Ignore Cache)**, and **Apply Naming & Fixup Redirectors** (single batched `IAssetTools::RenameAssets` + `IAssetTools::FixupReferencers` chainup).
+- Optional structured JSON report output (`Saved/ValidateAllAssets/LatestReport.json`) and dedicated `LogValidateAllAssets` category.
+- **11/11** headless automation tests passing on UE 5.8.4 (`EXIT CODE: 0`) covering classification, defaults/regex validation, multi-convention/class filter, folder/case/regex, scope/exclusions, edge cases, circular/self-ref termination, read-only vs redirector audit, incremental cache invalidation, diamond-graph single-visit, and 1,000-asset unchanged skip optimization.
+- Pure-vector 1280×640 `Resources/social-preview.png` banner and structured `RELEASE_NOTES.md`.
+
 ### Changed
 - Unified plugin layout at repository root for **Unreal Engine 5.8+** (`EngineVersion: "5.8.0"`); removed legacy `5.3/`, `5.4/`, and `5.5/` folders.
-- Updated `release.yml` to package a single clean `ValidateAllAssets-UE5.8-v1.0.0.zip` with structured release notes from `RELEASE_NOTES.md`.
-- Updated `README.md` to accurately reflect `EAssetType::Material` classification and UE 5.8+ root installation.
-
-### Fixed
-- Called `LoadSettings()` at the start of `ValidateAllAssets()` so configured prefix/suffix maps apply.
-- Migrated `FAssetData::AssetClass` and `FAssetData::ObjectPath` to UE 5.8 `AssetClassPath.GetAssetName()` and `GetObjectPathString()`.
-- Fixed `GetAssetTypeFromClass` precedence so `AnimBlueprint` classifies as `EAssetType::Animation` instead of `EAssetType::BP`.
-- Replaced raw `LoadedAsset->Rename()` with `IAssetTools::RenameAssets` with collision checks and accurate `FixedPrefixes`/`FixedSuffixes` counters.
-- Guarded `FMessageDialog::Open` behind `!FApp::IsUnattended() && !GIsAutomationTesting` for headless/CI safety.
-
-### Added
-- 3 headless automation regression tests (`ValidateAllAssets.Classification.PrecedenceOrder`, `ValidateAllAssets.Naming.LoadSettingsAndNoDoublePrefix`, `ValidateAllAssets.Settings.TrimExceedingEnumCount`) — all **3/3 passing** on UE 5.8.4 (`EXIT CODE: 0`).
-- Pure-vector 1280×640 `Resources/social-preview.png` banner embedding `Resources/Icon128.png`.
-- `RELEASE_NOTES.md` and pre-compiled Win64 UE 5.8 editor binaries (`.dll` + `.modules` only, zero `.pdb`).
+- Removed legacy `AssetTypeToPrefix` and `AssetTypeToSuffix` config maps in favor of `NamingRules`.
+- Guarded `FMessageDialog::Open` behind `bShowSummaryDialog && !FApp::IsUnattended() && !GIsAutomationTesting`.

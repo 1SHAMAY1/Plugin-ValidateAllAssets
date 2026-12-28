@@ -7,15 +7,19 @@
 class FValidateAllAssetsCommands : public TCommands<FValidateAllAssetsCommands>
 {
 public:
-
 	FValidateAllAssetsCommands()
-		: TCommands<FValidateAllAssetsCommands>(TEXT("ValidateAllAssets"), NSLOCTEXT("Contexts", "ValidateAllAssets", "ValidateAllAssets Plugin"), NAME_None, FValidateAllAssetsStyle::GetStyleSetName())
+		: TCommands<FValidateAllAssetsCommands>(
+			TEXT("ValidateAllAssets"),
+			NSLOCTEXT("Contexts", "ValidateAllAssets", "ValidateAllAssets Plugin"),
+			NAME_None,
+			FValidateAllAssetsStyle::GetStyleSetName())
 	{
 	}
 
-	// TCommands<> interface
 	virtual void RegisterCommands() override;
 
 public:
-	TSharedPtr< FUICommandInfo > PluginAction;
+	TSharedPtr<FUICommandInfo> PluginAction;
+	TSharedPtr<FUICommandInfo> FullRescanAction;
+	TSharedPtr<FUICommandInfo> ApplyFixupAction;
 };

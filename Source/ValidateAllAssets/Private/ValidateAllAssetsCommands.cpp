@@ -4,7 +4,9 @@
 
 void FValidateAllAssetsCommands::RegisterCommands()
 {
-	UI_COMMAND(PluginAction, "ValidateAllAssets", "Run Validation Check.", EUserInterfaceActionType::Button, FInputChord());
+	UI_COMMAND(PluginAction, "Validate Assets", "Run asset validation (incremental when enabled in Project Settings).", EUserInterfaceActionType::Button, FInputChord());
+	UI_COMMAND(FullRescanAction, "Full Rescan (Ignore Cache)", "Clear validation cache and validate all assets in scope.", EUserInterfaceActionType::Button, FInputChord());
+	UI_COMMAND(ApplyFixupAction, "Apply Naming & Fixup Redirectors", "Apply suggested naming renames in a single batch and fix up redirector referencers.", EUserInterfaceActionType::Button, FInputChord());
 }
 
 #undef LOCTEXT_NAMESPACE
