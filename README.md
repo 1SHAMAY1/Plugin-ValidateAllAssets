@@ -15,6 +15,18 @@
 - **Read-Only Audit + Explicit Fixup**: Batched collision-safe `IAssetTools::RenameAssets` + `FixupReferencers` chaining.
 - **Pre-Compiled Win64**: Drop-in `.dll` + `.modules` included.
 
+## How It Works
+
+```mermaid
+flowchart LR
+    Btn["Editor Toolbar Action"] --> Scope["Collect Scan Paths (/Game + Project Plugins)"]
+    Scope --> Cache{"Changed-Only Cache?"}
+    Cache -->|Unchanged Clean| Skip["Skip Asset"]
+    Cache -->|Changed / Reverse Dep| Checks["Run 5 Checks: Corrupt, Deps, Cycles, Redirectors, Naming"]
+    Checks --> Report["Summary Dialog + JSON Report + ValidationCache.json"]
+    Checks -.->|Opt-in Apply Fixup| Fixup["Batch IAssetTools Rename + Redirector Fixup"]
+```
+
 ## Quick Install
 1. Download `ValidateAllAssets-UE5.8-v1.0.0.zip` from [Releases](https://github.com/1SHAMAY1/Plugin-ValidateAllAssets/releases/tag/v1.0.0) (or clone into `Plugins/ValidateAllAssets/`).
 2. Enable **ValidateAllAssets** under **Edit > Plugins > Editor**.
@@ -23,6 +35,7 @@
 | Guide | Description |
 | :--- | :--- |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Editor commands, settings, naming rules, and tests |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Full C++ & Blueprint API reference (signatures, access & purpose) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Rule evaluation, cache invalidation BFS, and fixup pipeline |
 | [CHANGELOG.md](CHANGELOG.md) | Version history and release notes |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute, code style, and PR checklist |
